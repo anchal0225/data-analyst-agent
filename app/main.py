@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
-
+from tools.schema import get_schema
 app = FastAPI(title="Data Analyst Agent")
 
 UPLOAD_DIR = Path("uploads")
@@ -36,3 +36,12 @@ async def upload_csv(file: UploadFile = File(...)):
         "columns": df.shape[1],
         "column_names": list(df.columns),
     }
+
+
+@app.get("/schema/{filename}")
+def schema(filename: str):
+    path = UPLOAD_DIR / Path(filename).name
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="File not found. Upload it first.")
+    df = pd.read_csv(path)
+    return get_schema(df)

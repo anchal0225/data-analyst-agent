@@ -1,0 +1,9 @@
+order_id,date,region,product,units,price
+1,2026-01-05,North,Laptop,2,55000
+2,2026-01-07,South,Mouse,10,500
+3,2026-01-09,East,Keyboard,5,
+4,2026-01-12,West,Laptop,1,55000
+5,2026-01-15,North,Monitor,3,12000
+6,2026-01-18,South,,4,800
+7,2026-01-21,East,Mouse,8,500
+8,2026-01-25,West,Keyboard,6,1500
