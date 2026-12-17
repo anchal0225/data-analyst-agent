@@ -3,7 +3,7 @@ import pandas as pd
 from app.agent import run_agent
 
 df = pd.read_csv("tests/sales.csv")
-result = run_agent("Which region sold the most units?", df)
+result = run_agent("Which product earned the most total revenue (units x price)?", df)
 
 for step in result["steps"]:
     print("TOOL:", step["tool"])

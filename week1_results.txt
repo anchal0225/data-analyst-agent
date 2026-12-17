@@ -1,0 +1,247 @@
+[1] PASS | tests/sales.csv | Which region sold the most units?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: Based on the data, the **South** region sold the most units, with a total of **14** units sold (followed by East with 13, West with 7, and North with 5).
+    step 1: get_schema (success=True)
+      OUTPUT: 8 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: print(df[['region', 'units']])
+            print(df.groupby('region')['units'].sum())
+            
+      OUTPUT:   region  units
+              0  North      2
+              1  South     10
+              2   East      5
+              3   West      1
+              4  North      3
+              5  South      4
+              6   East      8
+              7   West      6
+              region
+              East     13
+              North     5
+              South    14
+              West      7
+              Name: units, dtype: int64
+              
+
+[2] PASS | tests/sales.csv | What is the average price?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: The average price is 17,900.0 (calculated across the 7 non-missing price values in the dataset, with 1 missing value).
+    step 1: get_schema (success=True)
+      OUTPUT: 8 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: print(df['price'].mean())
+            print(df['price'].describe())
+            
+      OUTPUT: 17900.0
+              count        7.000000
+              mean     17900.000000
+              std      25672.683277
+              min        500.000000
+              25%        650.000000
+              50%       1500.000000
+              75%      33500.000000
+              max      55000.000000
+              Name: price, dtype: float64
+              
+
+[3] PASS | tests/sales.csv | Which product earned the most total revenue (units x price)?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: Based on the data, the **Laptop** earned the most total revenue, generating a total of **$165,000.0** (with 3 units sold across two orders at $55,000 each). 
+
+For comparison, the other products earned:
+- **Monitor:** $36,000.0
+- **Keyboard:** $9,000.0 *(Note: one keyboard order had a missing price and contributed $0 to the calculation)*
+- **Mouse:** $9,000.0
+    step 1: get_schema (success=True)
+      OUTPUT: 8 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: print(df)
+            df['revenue'] = df['units'] * df['price']
+            revenue_by_product = df.groupby('product')['revenue'].sum().reset_index()
+            print(revenue_by_product)
+            
+      OUTPUT:    order_id        date region   product  units    price
+              0         1  2026-01-05  North    Laptop      2  55000.0
+              1         2  2026-01-07  South     Mouse     10    500.0
+              2         3  2026-01-09   East  Keyboard      5      NaN
+              3         4  2026-01-12   West    Laptop      1  55000.0
+              4         5  20
+
+[4] REVIEW | tests/sales.csv | What is the average salary?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: The dataset does not contain a salary column (the available columns are order_id, date, region, product, units, and price). Therefore, the average salary cannot be calculated from this data.
+    step 1: get_schema (success=True)
+      OUTPUT: 8 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: print(df.columns.tolist())
+            
+      OUTPUT: ['order_id', 'date', 'region', 'product', 'units', 'price']
+              
+
+[5] PASS | tests/students.csv | Which student has the highest Math Score?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: The student with the highest Math Score is Isha, with a score of 95.0.
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: top_student = df.loc[df['Math Score'].idxmax()]
+            print("Student:", top_student['Student Name'])
+            print("Math Score:", top_student['Math Score'])
+            
+      OUTPUT: Student: Isha
+              Math Score: 95.0
+              
+
+[6] PASS | tests/students.csv | Which class has the highest average Math Score?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: Based on the data, Class **10A** has the highest average Math Score with an average of **82.0** (compared to 79.5 for Class 10B and 75.33 for Class 10C).
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: print(df.groupby('Class')['Math Score'].mean())
+            
+      OUTPUT: Class
+              10A    82.000000
+              10B    79.500000
+              10C    75.333333
+              Name: Math Score, dtype: float64
+              
+
+[7] PASS | tests/students.csv | Which student has the lowest attendance?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: The student with the lowest attendance is Dev, with an attendance of 72%.
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: print(df.loc[df['Attendance %'].idxmin(), ['Student Name', 'Attendance %']])
+      OUTPUT: Student Name    Dev
+              Attendance %     72
+              Name: 5, dtype: object
+              
+
+[8] PASS | tests/students.csv | List the students admitted in July 2023.
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: The students admitted in July 2023 are:
+1. Dev (Admission Date: 2023-07-01)
+2. Isha (Admission Date: 2023-07-03)
+3. Arjun (Admission Date: 2023-07-05)
+4. Tara (Admission Date: 2023-07-08)
+5. Neel (Admission Date: 2023-07-10)
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 6 columns
+    step 2: run_python (success=True)
+      CODE: df['Admission Date'] = pd.to_datetime(df['Admission Date'])
+            july_2023 = df[(df['Admission Date'].dt.year == 2023) & (df['Admission Date'].dt.month == 7)]
+            print(july_2023[['Student Name', 'Admission Date']])
+            
+      OUTPUT:   Student Name Admission Date
+              5          Dev     2023-07-01
+              6         Isha     2023-07-03
+              7        Arjun     2023-07-05
+              8         Tara     2023-07-08
+              9         Neel     2023-07-10
+              
+
+[9] PASS | tests/expenses.csv | What is the total amount spent?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: The total amount spent across all transactions is $27,198.00.
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 5 columns
+    step 2: run_python (success=True)
+      CODE: print(df['Amount'])
+            # Clean the Amount column by removing '$' and ',' then convert to float
+            amounts = df['Amount'].str.replace('$', '', regex=False).str.replace(',', '', regex=False).astype(float)
+            total = amounts.sum()
+            print("Total amount spent:", total)
+            
+      OUTPUT: 0     $1,200
+              1       $150
+              2     $3,450
+              3       $820
+              4     $2,999
+              5       $980
+              6    $15,000
+              7     $1,799
+              8       $240
+              9       $560
+              Name: Amount, dtype: str
+              Total amount spent: 27198.0
+              
+
+[10] PASS | tests/expenses.csv | How much was spent on food in total?
+    steps=3, failed_steps=0, wrapped_up=False
+    ANSWER: In total, $5,870.00 was spent on food.
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 5 columns
+    step 2: run_python (success=True)
+      CODE: print(df['Category'].unique())
+            print(df)
+            
+      OUTPUT: <StringArray>
+              ['Food', 'travel', 'Travel ', 'Shopping', 'food', 'Rent']
+              Length: 6, dtype: str
+                       Date  Category   Description   Amount Payment
+              0  2026-01-03      Food         Lunch   $1,200    Card
+              1  2026-01-05    travel     Auto fare     $150    Cash
+              2  2026-01-07      Food     Groceries   $
+    step 3: run_python (success=True)
+      CODE: df['clean_cat'] = df['Category'].str.strip().str.lower()
+            df['clean_amt'] = df['Amount'].str.replace('$', '', regex=False).str.replace(',', '', regex=False).astype(float)
+            print(df[['Category', 'clean_cat', 'Amount', 'clean_amt']])
+            total_food = df[df['clean_cat'] == 'food']['clean_amt'].sum()
+            print("Total food:", total_food)
+            
+      OUTPUT:    Category clean_cat   Amount  clean_amt
+              0      Food      food   $1,200     1200.0
+              1    travel    travel     $150      150.0
+              2      Food      food   $3,450     3450.0
+              3   Travel     travel     $820      820.0
+              4  Shopping  shopping   $2,999     2999.0
+              5      food      food     $980      980.0
+              6     
+
+[11] PASS | tests/expenses.csv | Which payment method was used most often?
+    steps=2, failed_steps=0, wrapped_up=False
+    ANSWER: The payment method used most often was **Card**, with a total of 5 uses (out of 10 transactions). UPI was used 3 times and Cash was used 2 times.
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 5 columns
+    step 2: run_python (success=True)
+      CODE: print(df['Payment'].value_counts())
+            
+      OUTPUT: Payment
+              Card    5
+              UPI     3
+              Cash    2
+              Name: count, dtype: int64
+              
+
+[12] PASS | tests/expenses.csv | How much was spent on travel?
+    steps=3, failed_steps=0, wrapped_up=False
+    ANSWER: A total of $1,530.00 was spent on travel. This includes entries under both "travel" and "Travel " categories ($150, $820, and $560).
+    step 1: get_schema (success=True)
+      OUTPUT: 10 rows, 5 columns
+    step 2: run_python (success=True)
+      CODE: print(df['Category'].unique())
+            
+      OUTPUT: <StringArray>
+              ['Food', 'travel', 'Travel ', 'Shopping', 'food', 'Rent']
+              Length: 6, dtype: str
+              
+    step 3: run_python (success=True)
+      CODE: df['Clean_Category'] = df['Category'].str.strip().str.lower()
+            df['Clean_Amount'] = df['Amount'].str.replace('$', '').str.replace(',', '').astype(float)
+            print(df[['Category', 'Clean_Category', 'Amount', 'Clean_Amount']])
+            
+            travel_total = df[df['Clean_Category'] == 'travel']['Clean_Amount'].sum()
+            print(f"Total travel spend: {travel_total}")
+            
+      OUTPUT:    Category Clean_Category   Amount  Clean_Amount
+              0      Food           food   $1,200        1200.0
+              1    travel         travel     $150         150.0
+              2      Food           food   $3,450        3450.0
+              3   Travel          travel     $820         820.0
+              4  Shopping       shopping   $2,999        2999.0
+              
+
+PASS 11  FAIL 0  REVIEW 1  ERROR 0  (total 12)

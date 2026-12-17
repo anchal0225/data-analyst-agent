@@ -1,0 +1,52 @@
+[1] ERROR | tests/sales.csv | Which region sold the most units?
+    agent crashed
+    ANSWER: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+
+[2] PASS | tests/sales.csv | What is the average price?
+    steps=2, failed_steps=0
+    ANSWER: The average price is 17,900.0.
+
+[3] PASS | tests/sales.csv | Which product earned the most total revenue (units x price)?
+    steps=2, failed_steps=0
+    ANSWER: The product that earned the most total revenue is the **Laptop** with a total revenue of **$165,000.00** (units × price).
+
+[4] REVIEW | tests/sales.csv | What is the average salary?
+    steps=2, failed_steps=0
+    ANSWER: The uploaded dataset does not contain a "salary" column. The available columns are order_id, date, region, product, units, and price.
+
+[5] PASS | tests/students.csv | Which student has the highest Math Score?
+    steps=2, failed_steps=0
+    ANSWER: The student with the highest Math Score is **Isha** with a score of **95.0**.
+
+[6] PASS | tests/students.csv | Which class has the highest average Math Score?
+    steps=2, failed_steps=0
+    ANSWER: Based on the data, **Class 10A** has the highest average Math Score with an average of **82.0** (followed by Class 10B at 79.5 and Class 10C at 75.33).
+
+[7] ERROR | tests/students.csv | Which student has the lowest attendance?
+    agent crashed
+    ANSWER: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate
+
+[8] ERROR | tests/students.csv | List the students admitted in July 2023.
+    agent crashed
+    ANSWER: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate
+
+[9] ERROR | tests/expenses.csv | What is the total amount spent?
+    agent crashed
+    ANSWER: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate
+
+[10] PASS | tests/expenses.csv | How much was spent on food in total?
+    steps=3, failed_steps=0
+    ANSWER: In total, $5,870 was spent on food across 4 transactions (Lunch for $1,200, Groceries for $3,450, Dinner for $980, and Snacks for $240).
+
+[11] PASS | tests/expenses.csv | Which payment method was used most often?
+    steps=2, failed_steps=0
+    ANSWER: The payment method used most often was **Card**, with a total of 5 uses (compared to 3 uses for UPI and 2 uses for Cash).
+
+[12] PASS | tests/expenses.csv | How much was spent on travel?
+    steps=3, failed_steps=0
+    ANSWER: A total of $1,530 was spent on travel (across three transactions categorized as "travel" or "Travel "):
+- Auto fare: $150
+- Train ticket: $820
+- Cab: $560
+
+PASS 7  FAIL 0  REVIEW 1  ERROR 4  (total 12)
