@@ -37,6 +37,7 @@ Data cleaning tips:
 - Dates may be stored as text. Convert them with pd.to_datetime before filtering by month or year.
 - Missing values are ignored by most pandas calculations. Mention it in your answer when they affect a result.
 - Each run_python call starts again from the original df. New columns and variables from earlier calls are not kept, so put every step of the calculation in the same call.
+- If the user asks for a chart, plot or graph, use matplotlib: plt is already available. Create the figure with plt.figure(figsize=(8, 5)), add a title and axis labels, and call plt.tight_layout(). Do NOT call plt.show() or plt.savefig(); the chart is captured automatically. Make one chart per request unless asked for more, and also print the numbers you plotted.
 - Be efficient: do the whole calculation in one run_python call when you can, print everything you need, and answer as soon as you have the result.
 """
 
@@ -57,6 +58,7 @@ python_tool = types.FunctionDeclaration(
     description=(
         "Run pandas code on the table (variable df; pd and np are available). "
         "Only printed output is returned, so always use print(). "
+        "The matplotlib module is available as plt; charts are captured automatically. "
         "Every call starts fresh from the original table: columns and variables from earlier "
         "calls are NOT kept, so do the whole calculation in one call."
     ),
@@ -95,26 +97,46 @@ def call_tool(name, args, df):
     return {"error": f"Unknown tool: {name}"}
 
 
+def for_model(result):
+    """Remove the (large) chart images before the result goes back to Gemini."""
+    if isinstance(result, dict) and "charts" in result:
+        slim = {key: value for key, value in result.items() if key != "charts"}
+        slim["charts_created"] = len(result["charts"])
+        return slim
+    return result
+
+
 def summarize(name, args, result):
     if name == "get_schema":
         text = f"{result['rows']} rows, {result['columns_count']} columns"
         return {"tool": name, "code": None, "success": True, "output": text}
     if name == "run_python":
         text = result["output"] if result["success"] else result["error"]
-        return {"tool": name, "code": args.get("code"), "success": result["success"], "output": text}
+        return {
+            "tool": name,
+            "code": args.get("code"),
+            "success": result["success"],
+            "output": text,
+            "charts_created": len(result.get("charts", [])),
+        }
     return {"tool": name, "code": None, "success": False, "output": str(result)}
 
 
 def run_agent(question: str, df) -> dict:
     contents = [types.Content(role="user", parts=[types.Part(text=question)])]
     steps = []
+    charts = []
 
     for _ in range(MAX_STEPS):
         response = generate(contents)
         calls = response.function_calls
 
         if not calls:
-            return {"answer": response.text or "No answer was produced.", "steps": steps}
+            return {
+                "answer": response.text or "No answer was produced.",
+                "steps": steps,
+                "charts": charts,
+            }
 
         contents.append(response.candidates[0].content)
 
@@ -122,9 +144,13 @@ def run_agent(question: str, df) -> dict:
         for call in calls:
             args = dict(call.args or {})
             result = call_tool(call.name, args, df)
+            if isinstance(result, dict):
+                charts.extend(result.get("charts", []))
             steps.append(summarize(call.name, args, result))
             result_parts.append(
-                types.Part.from_function_response(name=call.name, response={"result": result})
+                types.Part.from_function_response(
+                    name=call.name, response={"result": for_model(result)}
+                )
             )
         contents.append(types.Content(role="user", parts=result_parts))
 
@@ -139,7 +165,11 @@ def run_agent(question: str, df) -> dict:
         )
         response = client.models.generate_content(model=MODEL, contents=contents, config=wrap_config)
         if response.text:
-            return {"answer": response.text, "steps": steps, "wrapped_up": True}
+            return {"answer": response.text, "steps": steps, "charts": charts, "wrapped_up": True}
     except Exception:
         pass
-    return {"answer": f"I could not finish within {MAX_STEPS} steps.", "steps": steps}
+    return {
+        "answer": f"I could not finish within {MAX_STEPS} steps.",
+        "steps": steps,
+        "charts": charts,
+    }
