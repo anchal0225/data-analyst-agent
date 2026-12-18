@@ -36,9 +36,12 @@ def run_python(code: str, df: pd.DataFrame) -> dict:
         with contextlib.redirect_stdout(buffer):
             exec(code, namespace)
     except Exception as e:
+        error = f"{type(e).__name__}: {e}"
+        if isinstance(e, (KeyError, AttributeError)):
+            error += f"\nHint: the table's exact column names are {list(df.columns)}"
         return {
             "success": False,
             "output": buffer.getvalue()[:MAX_OUTPUT_CHARS],
-            "error": f"{type(e).__name__}: {e}",
+            "error": error,
         }
     return {"success": True, "output": buffer.getvalue()[:MAX_OUTPUT_CHARS], "error": None}
