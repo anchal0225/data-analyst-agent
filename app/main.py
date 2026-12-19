@@ -3,9 +3,12 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from tools.schema import get_schema
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
+
 from app.agent import run_agent
+from tools.schema import get_schema
+
 app = FastAPI(title="Data Analyst Agent")
 
 UPLOAD_DIR = Path("uploads")
@@ -49,7 +52,6 @@ def schema(filename: str):
     return get_schema(df)
 
 
-
 class AskRequest(BaseModel):
     filename: str
     question: str
@@ -62,3 +64,13 @@ def ask(req: AskRequest):
         raise HTTPException(status_code=404, detail="File not found. Upload it first.")
     df = pd.read_csv(path)
     return run_agent(req.question, df)
+
+
+@app.get("/files")
+def list_files():
+    return sorted(path.name for path in UPLOAD_DIR.glob("*.csv"))
+
+
+@app.get("/demo", response_class=HTMLResponse)
+def demo():
+    return (Path(__file__).parent / "demo.html").read_text(encoding="utf-8")

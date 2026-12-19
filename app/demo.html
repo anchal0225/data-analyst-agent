@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Data Analyst Agent</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 820px; margin: 30px auto; padding: 0 16px; color: #222; }
+  h1 { color: #1F3864; }
+  .card { border: 1px solid #ccd; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+  select, input[type=text] { padding: 8px; font-size: 15px; }
+  input[type=text] { width: 100%; box-sizing: border-box; margin: 8px 0; }
+  button { padding: 8px 16px; font-size: 15px; background: #1F3864; color: white; border: 0; border-radius: 6px; cursor: pointer; }
+  button:disabled { background: #999; cursor: wait; }
+  pre { white-space: pre-wrap; background: #f4f6f8; padding: 10px; border-radius: 6px; }
+  img { max-width: 100%; border: 1px solid #ccd; border-radius: 6px; margin: 10px 0; }
+  .muted { color: #666; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Data Analyst Agent</h1>
+
+<div class="card">
+  <b>1. Choose or upload a CSV</b><br><br>
+  <select id="files"></select>
+  <input type="file" id="upload" accept=".csv">
+  <button id="uploadBtn">Upload</button>
+  <div id="uploadMsg" class="muted"></div>
+</div>
+
+<div class="card">
+  <b>2. Ask a question</b>
+  <input type="text" id="question" placeholder="For example: Draw a bar chart of total units per region">
+  <button id="askBtn">Ask</button>
+  <span id="status" class="muted"></span>
+</div>
+
+<div id="result"></div>
+
+<script>
+const filesSelect = document.getElementById("files");
+const resultDiv = document.getElementById("result");
+
+function errorText(data) {
+  if (typeof data.detail === "string") return data.detail;
+  return JSON.stringify(data.detail || data);
+}
+
+async function loadFiles(selected) {
+  const response = await fetch("/files");
+  const names = await response.json();
+  filesSelect.innerHTML = "";
+  for (const name of names) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    filesSelect.appendChild(option);
+  }
+  if (selected) filesSelect.value = selected;
+}
+
+function showResult(data) {
+  const answer = document.createElement("pre");
+  answer.textContent = data.answer;
+  resultDiv.appendChild(answer);
+
+  for (const chart of data.charts || []) {
+    const image = document.createElement("img");
+    image.src = "data:image/png;base64," + chart;
+    image.alt = "Chart";
+    resultDiv.appendChild(image);
+  }
+
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "Show the " + data.steps.length + " steps the agent took";
+  details.appendChild(summary);
+  for (const step of data.steps) {
+    const block = document.createElement("pre");
+    let text = step.tool + " (" + (step.success ? "ok" : "failed") + ")";
+    if (step.code) text += "\nCODE:\n" + step.code;
+    text += "\nOUTPUT:\n" + step.output;
+    block.textContent = text;
+    details.appendChild(block);
+  }
+  resultDiv.appendChild(details);
+}
+
+document.getElementById("uploadBtn").addEventListener("click", async () => {
+  const input = document.getElementById("upload");
+  const message = document.getElementById("uploadMsg");
+  if (!input.files.length) {
+    message.textContent = "Choose a CSV file first.";
+    return;
+  }
+  const form = new FormData();
+  form.append("file", input.files[0]);
+  const response = await fetch("/upload", { method: "POST", body: form });
+  const data = await response.json();
+  if (!response.ok) {
+    message.textContent = errorText(data);
+    return;
+  }
+  message.textContent = "Uploaded " + data.filename + ": " + data.rows + " rows, " + data.columns + " columns.";
+  await loadFiles(data.filename);
+});
+
+const askButton = document.getElementById("askBtn");
+const questionBox = document.getElementById("question");
+
+askButton.addEventListener("click", async () => {
+  const status = document.getElementById("status");
+  const question = questionBox.value.trim();
+  if (!filesSelect.value || !question) {
+    status.textContent = "Choose a file and type a question.";
+    return;
+  }
+  askButton.disabled = true;
+  status.textContent = "Thinking... this can take 10 to 30 seconds.";
+  resultDiv.innerHTML = "";
+  try {
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: filesSelect.value, question: question }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(errorText(data));
+    showResult(data);
+    status.textContent = "";
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+  } finally {
+    askButton.disabled = false;
+  }
+});
+
+questionBox.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") askButton.click();
+});
+
+loadFiles();
+</script>
+</body>
+</html>
