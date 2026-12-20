@@ -136,3 +136,65 @@ Latest run: 12 questions on 3 CSVs. PASS 11, FAIL 0, REVIEW 1 (salary, correctly
 
 Fixes this week: retry on temporary API errors, prompt data-cleaning tips, an explicit "stateless tool" contract, a wrap-up fallback at the step cap, and step logging.
 
+
+
+
+
+
+
+\---
+
+
+
+\# Week 2: risks found and how they were closed
+
+
+
+Week 2 was about making the agent safe and observable. These are risks found by design review and testing (not incidents with real users), each with its control and the test that covers it.
+
+
+
+| Risk | Found | Control | Covered by |
+
+|---|---|---|---|
+
+| Infinite loop or memory bomb in generated code | Day 5 | Code runs in a separate worker process; 20 second timeout; memory watchdog at 1024 MB | try\_sandbox.py |
+
+| Charts from two simultaneous requests could mix (matplotlib shares one set of figures per process) | Day 9 | One process per run, so no shared state | By design |
+
+| Generated code could see the API key in the environment | Day 11 | The worker's environment has no variable whose name contains KEY, TOKEN, SECRET or PASSWORD | By design; try\_malicious\_prompts.py checks the key never appears in any answer or step |
+
+| File reads and writes, network access and starting programs from generated code | Day 12 | Layer 1: AST check of the code. Layer 2: audit hook that refuses writes, reads outside Python's folders, network and subprocesses | try\_attacks.py (11 checks) |
+
+| Prompt injection: instructions hidden in a CSV cell | Day 12 | The sandbox stays closed even if the model is fooled; leak check in the test | try\_malicious\_prompts.py with tests/injection.csv |
+
+| Column-name mistakes, including hidden trailing spaces | Day 8 | Error messages for KeyError and AttributeError include the exact column names | try\_fault.py, try\_selfcorrect.py |
+
+| Technical details shown to users when the agent crashes | Day 13 | Friendly 502 message with a request id; traceback only in the private log | try\_api.py |
+
+| Huge or empty questions sent to the model | Day 13 | Request model limits the question to 1 to 1000 characters after trimming | try\_api.py |
+
+
+
+\## Trade-offs accepted in Week 2
+
+
+
+\- Starting a new process for each tool call adds about one to three seconds per call. Safety was preferred over speed.
+
+\- The code check is deliberately strict (for example, any text containing a double underscore is refused). Rarely, legitimate code may be blocked.
+
+\- The memory limit is checked by polling. A single huge allocation could overshoot for a moment. Container limits would be the production answer.
+
+
+
+\## Still open
+
+
+
+\- Accuracy is measured on only 12 questions and single runs (Week 3: 30 to 50 questions, repeated runs).
+
+\- No conversation memory yet.
+
+\- No container isolation; the server must stay on a trusted computer.
+
