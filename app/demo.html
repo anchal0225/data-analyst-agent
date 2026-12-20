@@ -62,6 +62,11 @@ function showResult(data) {
   const answer = document.createElement("pre");
   answer.textContent = data.answer;
   resultDiv.appendChild(answer);
+  
+  const info = document.createElement("div");
+  info.className = "muted";
+  info.textContent = "Request " + data.request_id + " | " + data.seconds + " seconds";
+  resultDiv.appendChild(info);
 
   for (const chart of data.charts || []) {
     const image = document.createElement("img");

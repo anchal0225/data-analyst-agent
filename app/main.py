@@ -1,12 +1,16 @@
 import io
+import time
+import traceback
+import uuid
 from pathlib import Path
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
 
 from app.agent import run_agent
+from app.logs import log_event, short
+from app.models import AskRequest, AskResponse, SchemaResponse, UploadResponse
 from tools.schema import get_schema
 
 app = FastAPI(title="Data Analyst Agent")
@@ -20,7 +24,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/upload")
+@app.post("/upload", response_model=UploadResponse)
 async def upload_csv(file: UploadFile = File(...)):
     if not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only .csv files are allowed")
@@ -34,16 +38,17 @@ async def upload_csv(file: UploadFile = File(...)):
 
     safe_name = Path(file.filename).name
     (UPLOAD_DIR / safe_name).write_bytes(content)
+    log_event("upload", filename=safe_name, rows=df.shape[0], columns=df.shape[1])
 
     return {
         "filename": safe_name,
         "rows": df.shape[0],
         "columns": df.shape[1],
-        "column_names": list(df.columns),
+        "column_names": [str(name) for name in df.columns],
     }
 
 
-@app.get("/schema/{filename}")
+@app.get("/schema/{filename}", response_model=SchemaResponse)
 def schema(filename: str):
     path = UPLOAD_DIR / Path(filename).name
     if not path.exists():
@@ -52,18 +57,48 @@ def schema(filename: str):
     return get_schema(df)
 
 
-class AskRequest(BaseModel):
-    filename: str
-    question: str
-
-
-@app.post("/ask")
+@app.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest):
+    request_id = uuid.uuid4().hex[:8]
     path = UPLOAD_DIR / Path(req.filename).name
     if not path.exists():
+        log_event(
+            "ask_rejected", level="warning", request_id=request_id,
+            filename=short(req.filename), reason="file not found",
+        )
         raise HTTPException(status_code=404, detail="File not found. Upload it first.")
+
     df = pd.read_csv(path)
-    return run_agent(req.question, df)
+    started = time.monotonic()
+    try:
+        result = run_agent(req.question, df)
+    except Exception as e:
+        log_event(
+            "ask_error", level="error", request_id=request_id, filename=path.name,
+            question=short(req.question), seconds=round(time.monotonic() - started, 2),
+            error=f"{type(e).__name__}: {short(e)}", traceback=short(traceback.format_exc(), 1500),
+        )
+        raise HTTPException(
+            status_code=502, detail=f"The agent failed. Please try again. (request id: {request_id})"
+        )
+
+    seconds = round(time.monotonic() - started, 2)
+    steps = result["steps"]
+    log_event(
+        "ask", request_id=request_id, filename=path.name, question=short(req.question),
+        seconds=seconds, steps=len(steps),
+        failed_steps=sum(1 for step in steps if not step["success"]),
+        tools=[step["tool"] for step in steps], charts=len(result.get("charts", [])),
+        wrapped_up=result.get("wrapped_up", False), answer=short(result["answer"]),
+        step_details=[
+            {
+                "tool": step["tool"], "success": step["success"],
+                "code": short(step["code"], 500), "output": short(step["output"], 200),
+            }
+            for step in steps
+        ],
+    )
+    return {**result, "request_id": request_id, "seconds": seconds}
 
 
 @app.get("/files")
