@@ -198,3 +198,29 @@ Week 2 was about making the agent safe and observable. These are risks found by 
 
 \- No container isolation; the server must stay on a trusted computer.
 
+
+
+\---
+
+
+
+\## Day 14 finding: the memory limit did not work on Windows (and a runaway worker could be left behind)
+
+
+
+\- Where: try\_sandbox.py, the "memory bomb" test. It was found by the clean-clone test: check\_all.py run in a fresh copy of the repository on Windows.
+
+\- What happened: the bomb was stopped by the 15 second timeout instead of the memory limit, so the test printed TimeoutError and not MemoryError. The memory watchdog read about 0 to 3 MB for the whole run.
+
+\- Cause: on Windows, python.exe inside a virtual environment is a small launcher that starts the real Python as a child process. The watchdog measured only the launcher (about 1 MB), while the real worker, the child, allocated memory freely. Killing the launcher also did not automatically stop the child, so a runaway worker could survive a timeout.
+
+\- How it was diagnosed: a small diagnostic script printed the worker's memory every second (rss of 0 to 3 MB and private memory of 0 MB). That is impossible for a Python process with pandas loaded, so the measured process could not be the real worker.
+
+\- Fix: the watchdog now lists the whole process family (the worker and all its descendants) with psutil, adds up their memory (using the larger of rss and private bytes for each), and stops the children first and then the launcher. A try/finally also makes sure the launcher is stopped on any unexpected error.
+
+\- Test: try\_sandbox.py (infinite loop and memory bomb). I also simulated the launcher on Linux with a wrapper script that starts Python as a child process. With the old code a worker stayed alive after the loop and bomb tests; with the new code none did.
+
+\- Lesson: test on the platform you will really run on. A safety limit is only real if you measure the right thing, so check that the numbers make sense (a Python process with pandas cannot be 1 MB). After tests that kill processes, check that nothing was left running.
+
+\- Status: fixed.
+
