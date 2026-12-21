@@ -27,22 +27,55 @@ def _failure(message):
     return {"success": False, "output": "", "error": message, "charts": []}
 
 
+def _family(watcher):
+    """The worker plus every program it started.
+
+    On Windows, python.exe inside a virtual environment is a small launcher that starts
+    the real Python as a child process, so we must watch (and stop) the whole family.
+    """
+    try:
+        return [watcher, *watcher.children(recursive=True)]
+    except psutil.NoSuchProcess:
+        return []
+
+
+def _memory_used(family):
+    """Total memory of the whole family, in bytes."""
+    total = 0
+    for member in family:
+        try:
+            info = member.memory_info()
+            total += max(info.rss, getattr(info, "private", 0))
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    return total
+
+
+def _kill_family(family):
+    """Stop the children first, then the launcher."""
+    for member in reversed(family):
+        try:
+            member.kill()
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+
 def _wait_for_worker(process, timeout, memory_limit_mb):
-    """Return None if the worker finished by itself, or the reason we must stop it."""
+    """Return None if the worker finished by itself; otherwise stop it and say why."""
     try:
         watcher = psutil.Process(process.pid)
     except psutil.NoSuchProcess:
         return None
     start = time.monotonic()
     while process.poll() is None:
+        family = _family(watcher)
         if time.monotonic() - start > timeout:
+            _kill_family(family)
             return "timeout"
-        try:
-            if watcher.memory_info().rss > memory_limit_mb * 1024 * 1024:
-                return "memory"
-        except psutil.NoSuchProcess:
-            break
-        time.sleep(0.05)
+        if _memory_used(family) > memory_limit_mb * 1024 * 1024:
+            _kill_family(family)
+            return "memory"
+        time.sleep(0.1)
     return None
 
 
@@ -63,9 +96,11 @@ def run_python(code, df, timeout=TIMEOUT_SECONDS, memory_limit_mb=MEMORY_LIMIT_M
                 stderr=stderr_file,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
-            reason = _wait_for_worker(process, timeout, memory_limit_mb)
-            if reason:
-                process.kill()
+            try:
+                reason = _wait_for_worker(process, timeout, memory_limit_mb)
+            finally:
+                if process.poll() is None:
+                    process.kill()
             process.wait()
 
         if reason == "timeout":
