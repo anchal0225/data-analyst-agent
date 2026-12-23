@@ -8,6 +8,7 @@ class AskRequest(BaseModel):
 
     filename: str = Field(min_length=1, max_length=255)
     question: str = Field(min_length=1, max_length=1000)
+    session_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class Step(BaseModel):
@@ -20,6 +21,8 @@ class Step(BaseModel):
 
 class AskResponse(BaseModel):
     request_id: str
+    session_id: str
+    history_turns_used: int = 0
     answer: str
     steps: list[Step]
     charts: list[str]

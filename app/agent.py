@@ -38,6 +38,7 @@ Data cleaning tips:
 - Missing values are ignored by most pandas calculations. Mention it in your answer when they affect a result.
 - Each run_python call starts again from the original df. New columns and variables from earlier calls are not kept, so put every step of the calculation in the same call.
 - If the user asks for a chart, plot or graph, use matplotlib: plt is already available. Create the figure with plt.figure(figsize=(8, 5)), add a title and axis labels, and call plt.tight_layout(). Do NOT call plt.show() or plt.savefig(); the chart is captured automatically. Make one chart per request unless asked for more, and also print the numbers you plotted.
+- If the new question refers to earlier ones (for example 'that', 'it', 'the same', 'now split it by month'), use the earlier questions, answers and code shown under 'Earlier in this conversation'. Re-run the whole calculation with run_python (earlier variables are not kept) and never copy numbers from earlier answers.
 - Be efficient: do the whole calculation in one run_python call when you can, print everything you need, and answer as soon as you have the result.
 """
 

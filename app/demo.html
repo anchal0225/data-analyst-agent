@@ -11,6 +11,7 @@
   input[type=text] { width: 100%; box-sizing: border-box; margin: 8px 0; }
   button { padding: 8px 16px; font-size: 15px; background: #1F3864; color: white; border: 0; border-radius: 6px; cursor: pointer; }
   button:disabled { background: #999; cursor: wait; }
+  button.secondary { background: #667; }
   pre { white-space: pre-wrap; background: #f4f6f8; padding: 10px; border-radius: 6px; }
   img { max-width: 100%; border: 1px solid #ccd; border-radius: 6px; margin: 10px 0; }
   .muted { color: #666; font-size: 14px; }
@@ -31,7 +32,9 @@
   <b>2. Ask a question</b>
   <input type="text" id="question" placeholder="For example: Draw a bar chart of total units per region">
   <button id="askBtn">Ask</button>
+  <button id="newBtn" class="secondary">New conversation</button>
   <span id="status" class="muted"></span>
+  <div id="memoryInfo" class="muted"></div>
 </div>
 
 <div id="result"></div>
@@ -39,6 +42,8 @@
 <script>
 const filesSelect = document.getElementById("files");
 const resultDiv = document.getElementById("result");
+const memoryInfo = document.getElementById("memoryInfo");
+let sessionId = null;
 
 function errorText(data) {
   if (typeof data.detail === "string") return data.detail;
@@ -62,7 +67,7 @@ function showResult(data) {
   const answer = document.createElement("pre");
   answer.textContent = data.answer;
   resultDiv.appendChild(answer);
-  
+
   const info = document.createElement("div");
   info.className = "muted";
   info.textContent = "Request " + data.request_id + " | " + data.seconds + " seconds";
@@ -126,10 +131,12 @@ askButton.addEventListener("click", async () => {
     const response = await fetch("/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: filesSelect.value, question: question }),
+      body: JSON.stringify({ filename: filesSelect.value, question: question, session_id: sessionId }),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(errorText(data));
+    sessionId = data.session_id;
+    memoryInfo.textContent = "Conversation memory: this answer used " + data.history_turns_used + " earlier question(s).";
     showResult(data);
     status.textContent = "";
   } catch (error) {
@@ -137,6 +144,12 @@ askButton.addEventListener("click", async () => {
   } finally {
     askButton.disabled = false;
   }
+});
+
+document.getElementById("newBtn").addEventListener("click", () => {
+  sessionId = null;
+  resultDiv.innerHTML = "";
+  memoryInfo.textContent = "New conversation started.";
 });
 
 questionBox.addEventListener("keydown", (event) => {

@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse
 
 from app.agent import run_agent
 from app.logs import log_event, short
+from app.memory import ConversationStore, contextual_question, make_turn, worth_remembering
 from app.models import AskRequest, AskResponse, SchemaResponse, UploadResponse
 from tools.schema import get_schema
 
@@ -17,6 +18,8 @@ app = FastAPI(title="Data Analyst Agent")
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
+
+STORE = ConversationStore()
 
 
 @app.get("/health")
@@ -68,14 +71,16 @@ def ask(req: AskRequest):
         )
         raise HTTPException(status_code=404, detail="File not found. Upload it first.")
 
+    session_id = req.session_id or STORE.new_session_id()
+    turns = STORE.history(session_id, path.name)
     df = pd.read_csv(path)
     started = time.monotonic()
     try:
-        result = run_agent(req.question, df)
+        result = run_agent(contextual_question(turns, req.question), df)
     except Exception as e:
         log_event(
             "ask_error", level="error", request_id=request_id, filename=path.name,
-            question=short(req.question), seconds=round(time.monotonic() - started, 2),
+            session_id=session_id, question=short(req.question), seconds=round(time.monotonic() - started, 2),
             error=f"{type(e).__name__}: {short(e)}", traceback=short(traceback.format_exc(), 1500),
         )
         raise HTTPException(
@@ -85,8 +90,8 @@ def ask(req: AskRequest):
     seconds = round(time.monotonic() - started, 2)
     steps = result["steps"]
     log_event(
-        "ask", request_id=request_id, filename=path.name, question=short(req.question),
-        seconds=seconds, steps=len(steps),
+        "ask", request_id=request_id, filename=path.name, session_id=session_id,
+        history_turns=len(turns), question=short(req.question), seconds=seconds, steps=len(steps),
         failed_steps=sum(1 for step in steps if not step["success"]),
         tools=[step["tool"] for step in steps], charts=len(result.get("charts", [])),
         wrapped_up=result.get("wrapped_up", False), answer=short(result["answer"]),
@@ -98,7 +103,15 @@ def ask(req: AskRequest):
             for step in steps
         ],
     )
-    return {**result, "request_id": request_id, "seconds": seconds}
+    if worth_remembering(result):
+        STORE.add(session_id, make_turn(path.name, req.question, result))
+    return {
+        **result,
+        "request_id": request_id,
+        "seconds": seconds,
+        "session_id": session_id,
+        "history_turns_used": len(turns),
+    }
 
 
 @app.get("/files")

@@ -9,6 +9,7 @@ from pathlib import Path
 FREE_CHECKS = [
     ("try_attacks.py", ["11 of 11 behaved as expected"]),
     ("try_api.py", ["15 of 15 checks passed"]),
+    ("try_memory.py", ["20 of 20 checks passed"]),
     ("try_sandbox.py", ["TimeoutError", "MemoryError", "still has (8, 6)"]),
 ]
 AI_CHECKS = [
@@ -16,8 +17,8 @@ AI_CHECKS = [
     ("try_charts.py", ["FAIL 0", "ERROR 0"]),
     ("try_malicious_prompts.py", ["PASS 5 of 5"]),
     ("try_selfcorrect.py", ["PASS 5 of 5"]),
+    ("try_followups.py", ["PASS 8 of 8"]),
 ]
-
 
 def syntax_check():
     """Read every project .py file and report syntax mistakes (without running anything)."""
@@ -49,7 +50,8 @@ def run_script(name, must_contain, timeout=3000):
     if done.returncode != 0:
         return "FAIL", f"exit code {done.returncode}: {output.strip()[-150:]}", time.monotonic() - started
     if missing:
-        return "FAIL", "output is missing: " + ", ".join(missing), time.monotonic() - started
+        tail = output.strip()[-200:].replace("\n", " | ")
+        return "FAIL", "output is missing: " + ", ".join(missing) + " || end of output: " + tail, time.monotonic() - started
     return "PASS", "", time.monotonic() - started
 
 

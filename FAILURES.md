@@ -224,3 +224,35 @@ Week 2 was about making the agent safe and observable. These are risks found by 
 
 \- Status: fixed.
 
+
+
+
+
+**---**
+
+
+
+**## Day 15 finding: one chart-test run failed during a full AI check (intermittent, not reproduced)**
+
+
+
+**- Where: python check\_all.py --ai, run as a baseline before the Day 15 changes. All other checks passed (syntax, attacks, API, sandbox, the 12-question test, malicious prompts, self-correction).**
+
+**- What happened: try\_charts.py took 2326 seconds (about 39 minutes) instead of the usual 5 minutes, and its summary line did not contain "ERROR 0", so at least one chart question crashed without an answer. The two checks that ran afterwards finished at normal speed (158 and 122 seconds).**
+
+**- What I could not see: the script printed only "agent crashed" and not the reason, so the error message was not recorded. The gallery file I inspected afterwards showed six PASS entries, but it may have been overwritten by a later run, so it is not conclusive.**
+
+**- Re-run alone: python try\_charts.py gave PASS 6, FAIL 0, ERROR 0, so the chart feature itself works.**
+
+**- Most likely cause (not proven): a temporary rate limit or overload on the AI service. The agent waits 20, 40 and 60 seconds between retries, and several of these waits in a row explain the long run time.**
+
+**- Fix: try\_charts.py now prints the reason when a question crashes, and check\_all.py now prints the end of a failing script's output.**
+
+**- Lesson: when an external service is involved, record the exact error at the first failure; a failure that cannot be explained or reproduced should still be written down honestly.**
+
+**- Status: not reproduced; being watched in later full runs.**
+
+
+
+
+

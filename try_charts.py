@@ -67,7 +67,7 @@ for number, (path, question, expect) in enumerate(TESTS, start=1):
         status = "FAIL" if problems else "PASS"
         note = "; ".join(problems) if problems else "chart saved (judge it by eye in the gallery)"
     except Exception as e:
-        status, answer, note = "ERROR", str(e)[:300], "agent crashed"
+            status, answer, note = "ERROR", str(e)[:300], "agent crashed: " + str(e)[:150]
 
     counts[status] += 1
     print(f"[{number}] {status} | {path} | {question}\n    {note}\n")
