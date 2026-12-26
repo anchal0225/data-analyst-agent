@@ -10,8 +10,10 @@ FREE_CHECKS = [
     ("try_attacks.py", ["11 of 11 behaved as expected"]),
     ("try_api.py", ["15 of 15 checks passed"]),
     ("try_memory.py", ["20 of 20 checks passed"]),
+    ("try_ui.py", ["15 of 15 checks passed"]),
     ("try_sandbox.py", ["TimeoutError", "MemoryError", "still has (8, 6)"]),
 ]
+
 AI_CHECKS = [
     ("try_week1.py", ["FAIL 0", "ERROR 0"]),
     ("try_charts.py", ["FAIL 0", "ERROR 0"]),
